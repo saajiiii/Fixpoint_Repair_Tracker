@@ -1,8 +1,8 @@
 
-
 package service;
 
 import data.DataStore;
+import model.RepairJob;
 import model.Service;
 import java.util.Iterator;
 import java.util.Scanner;
@@ -30,14 +30,14 @@ public class AdminService {
         return false;
     }
 
-    // Shows the admin menu until the admin chooses to log out.
+    // Displays the admin menu and runs the selected function.
     public void showAdminMenu(Scanner scanner) {
 
         boolean loggedIn = true;
 
         while (loggedIn) {
 
-            System.out.println("\n  ADMIN MENU ");
+            System.out.println("\n ADMIN MENU ");
             System.out.println("1. Add Repair Service");
             System.out.println("2. Modify Repair Service");
             System.out.println("3. Remove Repair Service");
@@ -64,9 +64,15 @@ public class AdminService {
                     break;
 
                 case "4":
+                    viewAllJobs();
+                    break;
+
                 case "5":
+                    updateJobStatus(scanner);
+                    break;
+
                 case "6":
-                    System.out.println("Job tracking features coming in next update...");
+                    searchJobByNumber(scanner);
                     break;
 
                 case "0":
@@ -103,7 +109,6 @@ public class AdminService {
     // Finds a service and changes its details.
     private void modifyService(Scanner scanner) {
 
-        // Displays all services before asking which one to edit.
         DataStore.services.forEach(System.out::println);
 
         System.out.print("Enter Service ID to modify: ");
@@ -138,8 +143,8 @@ public class AdminService {
         System.out.print("Enter Service ID to remove: ");
         String id = scanner.nextLine().trim();
 
-        // Uses an iterator to remove the matching service safely
-        // while going through the list.
+        // An iterator makes it possible to remove an item
+        // safely while checking each service in the list.
         Iterator<Service> iterator = DataStore.services.iterator();
 
         while (iterator.hasNext()) {
@@ -154,5 +159,95 @@ public class AdminService {
         }
 
         System.out.println("Service ID not found.");
+    }
+
+    // Displays all repair jobs currently stored in the system.
+    private void viewAllJobs() {
+
+        if (DataStore.allJobs.isEmpty()) {
+            System.out.println("No repair jobs recorded yet.");
+            return;
+        }
+
+        System.out.println("\n ALL REPAIR JOBS ");
+
+        for (RepairJob job : DataStore.allJobs) {
+            System.out.println(job);
+        }
+    }
+
+    // Allows the admin to change the status of a repair job.
+    private void updateJobStatus(Scanner scanner) {
+
+        if (DataStore.allJobs.isEmpty()) {
+            System.out.println("No repair jobs available to update.");
+            return;
+        }
+
+        // Displays the jobs so the admin can find the correct job number.
+        viewAllJobs();
+
+        System.out.print("Enter Job Number to update: ");
+        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+
+        for (RepairJob job : DataStore.allJobs) {
+
+            if (job.getJobNumber() == jobNum) {
+
+                System.out.println(
+                        "Statuses: 1. Received | 2. In Progress | " +
+                                "3. Ready for Collection | 4. Collected"
+                );
+
+                System.out.print("Select new status number: ");
+                String opt = scanner.nextLine().trim();
+
+                // Changes the job status according to the selected option.
+                switch (opt) {
+
+                    case "1":
+                        job.setStatus("Received");
+                        break;
+
+                    case "2":
+                        job.setStatus("In Progress");
+                        break;
+
+                    case "3":
+                        job.setStatus("Ready for Collection");
+                        break;
+
+                    case "4":
+                        job.setStatus("Collected");
+                        break;
+
+                    default:
+                        System.out.println("Invalid status choice.");
+                        return;
+                }
+
+                System.out.println("Status updated to: " + job.getStatus());
+                return;
+            }
+        }
+
+        System.out.println("Job number not found.");
+    }
+
+    // Searches for a repair job using its job number.
+    private void searchJobByNumber(Scanner scanner) {
+
+        System.out.print("Enter Job Number to search: ");
+        int jobNum = Integer.parseInt(scanner.nextLine().trim());
+
+        for (RepairJob job : DataStore.allJobs) {
+
+            if (job.getJobNumber() == jobNum) {
+                System.out.println("Found: " + job);
+                return;
+            }
+        }
+
+        System.out.println("No job found with number #" + jobNum);
     }
 }
