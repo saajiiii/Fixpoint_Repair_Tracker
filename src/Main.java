@@ -1,5 +1,7 @@
 
+import model.Customer;
 import service.AdminService;
+import service.CustomerService;
 import java.util.Scanner;
 
 public class Main {
@@ -7,11 +9,13 @@ public class Main {
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
+
         AdminService adminService = new AdminService();
+        CustomerService customerService = new CustomerService();
 
         boolean running = true;
 
-        // Keeps the main menu running until the user exits.
+        // Keeps the main menu open until the user chooses to exit.
         while (running) {
 
             System.out.println("\n FIXPOINT MOBILE CARE ");
@@ -22,18 +26,26 @@ public class Main {
             System.out.print("Choose an option: ");
             String choice = scanner.nextLine().trim();
 
-            // Checks the selected option and performs the relevant action.
             switch (choice) {
 
                 case "1":
-                    // Opens the admin menu only if login is successful.
+
+                    // Opens the admin menu only after a successful login.
                     if (adminService.login(scanner)) {
                         adminService.showAdminMenu(scanner);
                     }
                     break;
 
                 case "2":
-                    System.out.println("Customer portal coming soon...");
+
+                    // Checks the customer's login details.
+                    Customer loggedInCustomer = customerService.login(scanner);
+
+                    // Opens the customer menu if an account is found
+                    // and the password is correct.
+                    if (loggedInCustomer != null) {
+                        customerService.showCustomerMenu(scanner, loggedInCustomer);
+                    }
                     break;
 
                 case "0":
@@ -46,7 +58,7 @@ public class Main {
             }
         }
 
-        // Closes the scanner when the program finishes.
+        // Closes the scanner when the user exits the program.
         scanner.close();
     }
 }
