@@ -11,7 +11,7 @@ import java.util.Scanner;
 
 public class CustomerService {
 
-    // Checks the customer's username and password.
+    // Checks the customer's login details.
     public Customer login(Scanner scanner) {
         System.out.print("Enter Customer Username: ");
         String user = scanner.nextLine().trim();
@@ -35,7 +35,7 @@ public class CustomerService {
         return null;
     }
 
-    // Displays the customer menu and handles the selected option.
+    // Displays the customer menu.
     public void showCustomerMenu(Scanner scanner, Customer customer) {
         boolean loggedIn = true;
 
@@ -59,7 +59,7 @@ public class CustomerService {
                     break;
 
                 case "3":
-                    System.out.println("Job status tracking coming in next update...");
+                    checkJobStatus(scanner, customer);
                     break;
 
                 case "0":
@@ -73,7 +73,7 @@ public class CustomerService {
         }
     }
 
-    // Displays all repair services available to customers.
+    // Displays all available repair services.
     public void listServices() {
         System.out.println("\n AVAILABLE REPAIR SERVICES ");
 
@@ -87,7 +87,7 @@ public class CustomerService {
         }
     }
 
-    // Handles bookings for one or more devices.
+    // Allows a customer to book repairs for one or more devices.
     private void bookRepair(Scanner scanner, Customer customer) {
         Booking booking = new Booking(customer.getUsername());
         boolean addingDevices = true;
@@ -104,8 +104,8 @@ public class CustomerService {
             List<Service> chosenServices = new ArrayList<>();
             boolean modifyingServices = true;
 
-            // Customers can add or remove services until they confirm
-            // their selection by entering DONE.
+            // The customer can change their selected services
+            // until they confirm the selection with DONE.
             while (modifyingServices) {
                 listServices();
 
@@ -145,7 +145,7 @@ public class CustomerService {
                 } else if (input.toUpperCase().startsWith("REM ")) {
                     String id = input.substring(4).trim();
 
-                    // Removes any selected service with the matching ID.
+                    // Removes selected services that match the entered ID.
                     boolean removed = chosenServices.removeIf(
                             service -> service.getServiceId().equalsIgnoreCase(id)
                     );
@@ -161,7 +161,7 @@ public class CustomerService {
                 }
             }
 
-            // Creates a separate repair job for the selected device.
+            // Creates a repair job for the current device.
             RepairJob job = new RepairJob(
                     customer.getUsername(),
                     deviceName,
@@ -177,7 +177,7 @@ public class CustomerService {
             }
         }
 
-        // Saves all the repair jobs in the main job list.
+        // Stores all jobs from this booking so they can be accessed later.
         DataStore.allJobs.addAll(booking.getJobs());
 
         System.out.println("\nBooking confirmed!");
@@ -189,12 +189,12 @@ public class CustomerService {
         calculateAndPrintBill(booking);
     }
 
-    // Calculates the service charges, inspection fees and any discount.
+    // Works out the total cost of the booking and prints the receipt.
     private void calculateAndPrintBill(Booking booking) {
         double serviceTotal = 0.0;
         int deviceCount = booking.getJobs().size();
 
-        // Adds the charges for every service selected across all devices.
+        // Adds the cost of every selected service.
         for (RepairJob job : booking.getJobs()) {
             for (Service service : job.getSelectedServices()) {
                 serviceTotal += service.getCharge();
@@ -205,7 +205,7 @@ public class CustomerService {
         double grossTotal = serviceTotal + inspectionTotal;
         double discount = 0.0;
 
-        // A 10% discount is given when the bill is above LKR 25,000.
+        // Gives a 10% discount if the gross total is above LKR 25,000.
         if (grossTotal > 25000.0) {
             discount = grossTotal * 0.10;
         }
@@ -214,7 +214,6 @@ public class CustomerService {
 
         booking.setTotalBill(finalBill);
 
-        // Prints the final bill with two decimal places.
         System.out.println("\n REPAIR BILL RECEIPT ");
         System.out.printf("Devices Booked: %d\n", deviceCount);
         System.out.printf("Total Service Charges: LKR %.2f\n", serviceTotal);
@@ -226,10 +225,38 @@ public class CustomerService {
         }
 
         System.out.printf("FINAL PAYABLE BILL: LKR %.2f\n", finalBill);
-        System.out.println("-------------------------------------------");
+        System.out.println("----------------------------------------------");
     }
 
-    // Finds a service using its ID. Returns null if it cannot be found.
+    // Allows customers to check the status of their own repair jobs.
+    private void checkJobStatus(Scanner scanner, Customer customer) {
+        System.out.print("Enter your Repair Job Number: ");
+        String input = scanner.nextLine().trim();
+
+        int jobNum;
+
+        // Checks that the entered job number is a valid integer.
+        try {
+            jobNum = Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid job number. Please enter a valid number.");
+            return;
+        }
+
+        // Only displays a job if it belongs to the logged-in customer.
+        for (RepairJob job : DataStore.allJobs) {
+            if (job.getJobNumber() == jobNum
+                    && job.getCustomerUsername().equals(customer.getUsername())) {
+
+                System.out.println("Job Status: " + job);
+                return;
+            }
+        }
+
+        System.out.println("No job found under your account with Job Number #" + jobNum);
+    }
+
+    // Searches the available services using their IDs.
     private Service findServiceById(String id) {
         for (Service service : DataStore.services) {
             if (service.getServiceId().equalsIgnoreCase(id)) {
